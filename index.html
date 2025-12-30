@@ -1,0 +1,2803 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TRIX | Игры для компании</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* ===== RESET & GLOBAL STYLES ===== */
+        :root {
+            --primary: #FF3366;
+            --primary-dark: #CC2952;
+            --secondary: #6C5CE7;
+            --dark: #0F1419;
+            --darker: #0A0E13;
+            --light: #F5F7FA;
+            --gray: #2A2F35;
+            --success: #00B894;
+            --warning: #FDCB6E;
+            --danger: #E74C3C;
+            --male: #3498DB;
+            --female: #E84393;
+            --gradient: linear-gradient(135deg, var(--primary), var(--secondary));
+            --slot-gradient: linear-gradient(145deg, #1a1a1a, #000);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-text-size-adjust: 100%;
+            -moz-text-size-adjust: 100%;
+            -ms-text-size-adjust: 100%;
+        }
+
+        html {
+            height: 100%;
+            overflow-x: hidden;
+            font-size: 16px;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Segoe UI', Arial, sans-serif;
+            background: var(--darker);
+            color: var(--light);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* ===== RESPONSIVE FONT SIZES ===== */
+        @media (max-width: 768px) {
+            html {
+                font-size: 14px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            html {
+                font-size: 13px;
+            }
+        }
+
+        /* ===== UTILITY CLASSES ===== */
+        .hidden {
+            display: none !important;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .text-gradient {
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* ===== SPLASH SCREEN ===== */
+        .splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--darker);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            animation: fadeOut 0.5s ease 2.5s forwards;
+        }
+
+        .splash-logo {
+            font-size: 4rem;
+            margin-bottom: 1.5rem;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: pulse 2s infinite;
+        }
+
+        .splash-title {
+            font-size: clamp(2.5rem, 8vw, 3.5rem);
+            font-weight: 800;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+            letter-spacing: 1px;
+        }
+
+        .splash-subtitle {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: clamp(1rem, 4vw, 1.2rem);
+            text-align: center;
+            max-width: min(90vw, 300px);
+            padding: 0 1rem;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes fadeOut {
+            to { opacity: 0; visibility: hidden; }
+        }
+
+        /* ===== TOAST NOTIFICATION ===== */
+        .toast {
+            position: fixed;
+            top: max(env(safe-area-inset-top), 20px);
+            right: max(env(safe-area-inset-right), 20px);
+            left: max(env(safe-area-inset-left), 20px);
+            background: var(--success);
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            z-index: 10000;
+            transform: translateY(-150%);
+            transition: transform 0.3s ease;
+            box-shadow: 0 10px 30px rgba(0, 184, 148, 0.3);
+            margin: 0 auto;
+            max-width: 500px;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+        }
+
+        /* ===== MAIN APP CONTAINER ===== */
+        .app-container {
+            opacity: 0;
+            animation: fadeIn 0.5s ease 2.5s forwards;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding-bottom: 5rem;
+            padding-top: env(safe-area-inset-top);
+            padding-left: env(safe-area-inset-left);
+            padding-right: env(safe-area-inset-right);
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+
+        /* ===== HEADER ===== */
+        .header {
+            background: rgba(15, 20, 25, 0.95);
+            backdrop-filter: blur(20px);
+            padding: 1rem max(1rem, env(safe-area-inset-right));
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            height: 4rem;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo-icon {
+            width: 2.5rem;
+            height: 2.5rem;
+            background: var(--gradient);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+
+        .logo-text {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .user-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 0.5rem 1rem;
+            border-radius: 50px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            max-width: 200px;
+            overflow: hidden;
+        }
+
+        .user-badge:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .user-avatar {
+            width: 2.25rem;
+            height: 2.25rem;
+            border-radius: 50%;
+            background: var(--gradient);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        /* ===== BOTTOM NAVIGATION ===== */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(15, 20, 25, 0.95);
+            backdrop-filter: blur(20px);
+            display: flex;
+            justify-content: space-around;
+            padding: 0.75rem 0;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            z-index: 100;
+            height: 5rem;
+            padding-bottom: max(env(safe-area-inset-bottom), 0.75rem);
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.375rem;
+            cursor: pointer;
+            padding: 0.5rem 1rem;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            opacity: 0.6;
+            flex: 1;
+            max-width: 120px;
+            min-width: 60px;
+        }
+
+        .nav-item.active {
+            opacity: 1;
+            background: rgba(255, 51, 102, 0.1);
+        }
+
+        .nav-icon {
+            font-size: 1.25rem;
+            transition: all 0.3s ease;
+        }
+
+        .nav-item.active .nav-icon {
+            color: var(--primary);
+            transform: translateY(-2px);
+        }
+
+        .nav-label {
+            font-size: 0.75rem;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        /* ===== CONTENT AREA ===== */
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 1rem;
+        }
+
+        .page {
+            display: none;
+            animation: slideIn 0.3s ease;
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ===== HOME PAGE ===== */
+        .hero {
+            padding: clamp(1.5rem, 5vw, 2.5rem);
+            text-align: center;
+            background: linear-gradient(135deg, rgba(108, 92, 231, 0.1), rgba(255, 51, 102, 0.1));
+            margin: 1rem;
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .hero h1 {
+            font-size: clamp(1.75rem, 6vw, 2.5rem);
+            margin-bottom: 1rem;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero p {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: clamp(1rem, 3vw, 1.1rem);
+            max-width: 600px;
+            margin: 0 auto 2rem;
+            line-height: 1.6;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: clamp(1rem, 4vw, 2rem);
+            margin-top: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            text-align: center;
+            min-width: 80px;
+        }
+
+        .stat-number {
+            font-size: clamp(1.5rem, 5vw, 2rem);
+            font-weight: 700;
+            color: var(--primary);
+            display: block;
+        }
+
+        .stat-label {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.9rem;
+        }
+
+        /* ===== GAMES PAGE ===== */
+        .games-container {
+            padding: 1rem;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+            gap: 1rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .game-card {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 20px;
+            padding: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .game-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(255, 51, 102, 0.3);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .game-icon {
+            width: 3.75rem;
+            height: 3.75rem;
+            background: var(--gradient);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .game-title {
+            font-size: 1.3rem;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        .game-description {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.95rem;
+            margin-bottom: 1.25rem;
+            line-height: 1.5;
+        }
+
+        .game-tags {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.25rem;
+        }
+
+        .tag {
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .tag.adult {
+            background: rgba(255, 51, 102, 0.2);
+            color: #FF3366;
+        }
+
+        .tag.romance {
+            background: rgba(155, 89, 182, 0.2);
+            color: #9B59B6;
+        }
+
+        .tag.drama {
+            background: rgba(52, 152, 219, 0.2);
+            color: #3498DB;
+        }
+
+        .play-btn {
+            width: 100%;
+            padding: 0.75rem;
+            background: var(--gradient);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            font-size: 1rem;
+        }
+
+        .play-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(255, 51, 102, 0.3);
+        }
+
+        /* ===== PROFILE PAGE ===== */
+        .profile-container {
+            max-width: min(500px, 90vw);
+            margin: 0 auto;
+            padding: 1rem;
+        }
+
+        .profile-header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        .profile-avatar-wrapper {
+            width: min(120px, 30vw);
+            height: min(120px, 30vw);
+            margin: 0 auto 1.25rem;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .profile-avatar {
+            width: 100%;
+            height: 100%;
+            background: var(--gradient);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(2rem, 8vw, 3rem);
+            transition: all 0.3s ease;
+        }
+
+        .profile-avatar-wrapper:hover .profile-avatar {
+            transform: scale(1.05);
+        }
+
+        .avatar-change {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            background: var(--dark);
+            width: clamp(2rem, 8vw, 2.5rem);
+            height: clamp(2rem, 8vw, 2.5rem);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid var(--primary);
+            font-size: 0.9rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: rgba(255, 255, 255, 0.9);
+            font-weight: 500;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: white;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .age-warning {
+            background: rgba(255, 51, 102, 0.1);
+            padding: 1rem;
+            border-radius: 12px;
+            border-left: 4px solid var(--primary);
+            margin: 1.25rem 0;
+            display: none;
+        }
+
+        .save-btn {
+            width: 100%;
+            padding: 1rem;
+            background: var(--gradient);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 1.25rem;
+        }
+
+        .save-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(255, 51, 102, 0.3);
+        }
+
+        /* ===== SLOT MACHINE MODAL ===== */
+        .slot-machine-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+            padding: max(env(safe-area-inset-top), 0.5rem) max(env(safe-area-inset-right), 0.5rem) max(env(safe-area-inset-bottom), 0.5rem) max(env(safe-area-inset-left), 0.5rem);
+        }
+
+        .slot-machine-container {
+            background: var(--slot-gradient);
+            border-radius: 1.5rem;
+            width: 100%;
+            max-width: min(800px, 95vw);
+            max-height: min(90vh, 100% - 2rem);
+            overflow-y: auto;
+            border: 0.5rem solid #333;
+            box-shadow: 
+                0 0 60px rgba(255, 51, 102, 0.4),
+                0 0 100px rgba(0, 0, 0, 0.8);
+            position: relative;
+            animation: slotAppear 0.5s ease;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        @keyframes slotAppear {
+            from { opacity: 0; transform: scale(0.9) rotateX(20deg); }
+            to { opacity: 1; transform: scale(1) rotateX(0); }
+        }
+
+        /* Slot Header */
+        .slot-header {
+            background: linear-gradient(to bottom, #222, #000);
+            padding: 1.25rem;
+            text-align: center;
+            border-bottom: 0.25rem solid #ff3366;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .slot-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 0.188rem;
+            background: linear-gradient(90deg, 
+                transparent, 
+                #ff3366, 
+                #6c5ce7, 
+                #ff3366, 
+                transparent
+            );
+            animation: neonFlow 3s linear infinite;
+        }
+
+        @keyframes neonFlow {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .slot-title {
+            font-size: clamp(1.5rem, 5vw, 2.5rem);
+            font-weight: 800;
+            background: linear-gradient(45deg, #ff3366, #ff6b81, #ff3366);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 20px rgba(255, 51, 102, 0.5);
+            margin-bottom: 0.625rem;
+        }
+
+        .current-turn {
+            color: #fff;
+            font-size: clamp(1rem, 3vw, 1.2rem);
+            font-weight: 600;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 0.625rem 1.25rem;
+            border-radius: 1.563rem;
+            display: inline-block;
+            border: 0.125rem solid #ff3366;
+            max-width: 90%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* Slot Body */
+        .slot-body {
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .slot-reels-container {
+            background: #000;
+            border-radius: 1.25rem;
+            padding: 1.5rem;
+            width: 100%;
+            border: 0.313rem solid #444;
+            box-shadow: 
+                inset 0 0 50px rgba(0, 0, 0, 0.8),
+                0 0.625rem 1.875rem rgba(0, 0, 0, 0.5);
+            position: relative;
+        }
+
+        .slot-reels-container::before {
+            content: '';
+            position: absolute;
+            top: 0.625rem;
+            left: 0.625rem;
+            right: 0.625rem;
+            bottom: 0.625rem;
+            border: 0.125rem solid rgba(255, 51, 102, 0.3);
+            border-radius: 0.938rem;
+            pointer-events: none;
+        }
+
+        .slot-reels {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.5rem;
+            margin-bottom: 1.25rem;
+        }
+
+        @media (max-width: 768px) {
+            .slot-reels {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 0.75rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .slot-reels {
+                grid-template-columns: 1fr;
+                gap: 0.5rem;
+            }
+        }
+
+        .reel-container {
+            background: linear-gradient(145deg, #1a1a1a, #000);
+            border-radius: 0.938rem;
+            overflow: hidden;
+            border: 0.188rem solid #333;
+            box-shadow: 
+                inset 0 0 20px rgba(0, 0, 0, 0.8),
+                0 0.313rem 0.938rem rgba(0, 0, 0, 0.5);
+            position: relative;
+            height: clamp(5rem, 20vw, 11.25rem);
+            min-height: 5rem;
+        }
+
+        .reel {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+            transition: transform 0.1s linear;
+        }
+
+        .reel-item {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(2rem, 6vw, 4rem);
+            backface-visibility: hidden;
+            background: rgba(255, 255, 255, 0.05);
+            border-bottom: 0.063rem solid rgba(255, 255, 255, 0.1);
+        }
+
+        .reel-labels {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.5rem;
+            text-align: center;
+        }
+
+        @media (max-width: 768px) {
+            .reel-labels {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 480px) {
+            .reel-labels {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .reel-label {
+            color: #ff3366;
+            font-weight: 600;
+            font-size: clamp(0.7rem, 2vw, 0.9rem);
+            text-transform: uppercase;
+            letter-spacing: 0.063rem;
+            text-shadow: 0 0 10px rgba(255, 51, 102, 0.5);
+            padding: 0.313rem;
+        }
+
+        /* Big Red Start Button */
+        .slot-controls {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.25rem;
+            width: 100%;
+        }
+
+        .big-start-btn {
+            background: linear-gradient(145deg, #ff0000, #cc0000);
+            border: none;
+            border-radius: 50%;
+            width: clamp(5rem, 25vw, 7.5rem);
+            height: clamp(5rem, 25vw, 7.5rem);
+            color: white;
+            font-size: clamp(1rem, 3vw, 1.5rem);
+            font-weight: 800;
+            text-transform: uppercase;
+            cursor: pointer;
+            box-shadow: 
+                0 15px 30px rgba(255, 0, 0, 0.4),
+                inset 0 5px 15px rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            animation: buttonGlow 2s infinite;
+            touch-action: manipulation;
+        }
+
+        .big-start-btn:hover, .big-start-btn:active {
+            transform: scale(1.05);
+            box-shadow: 
+                0 20px 40px rgba(255, 0, 0, 0.6),
+                inset 0 5px 15px rgba(255, 255, 255, 0.3);
+        }
+
+        @keyframes buttonGlow {
+            0%, 100% { box-shadow: 0 15px 30px rgba(255, 0, 0, 0.4); }
+            50% { box-shadow: 0 15px 40px rgba(255, 0, 0, 0.7); }
+        }
+
+        .slot-display {
+            background: rgba(0, 0, 0, 0.8);
+            border-radius: 0.938rem;
+            padding: 1.5rem;
+            width: 100%;
+            border: 0.188rem solid #444;
+            text-align: center;
+            min-height: 9.375rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            margin-top: 1.25rem;
+            box-shadow: 
+                inset 0 0 30px rgba(0, 0, 0, 0.9),
+                0 5px 15px rgba(0, 0, 0, 0.5);
+            position: relative;
+        }
+
+        .slot-display::before {
+            content: '';
+            position: absolute;
+            top: 0.313rem;
+            left: 0.313rem;
+            right: 0.313rem;
+            bottom: 0.313rem;
+            border: 0.125rem solid rgba(255, 51, 102, 0.2);
+            border-radius: 0.625rem;
+            pointer-events: none;
+        }
+
+        .slot-task {
+            font-size: clamp(1rem, 3vw, 1.4rem);
+            font-weight: 600;
+            line-height: 1.5;
+            color: #fff;
+            margin-bottom: 0.938rem;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+            word-break: break-word;
+            overflow-wrap: break-word;
+        }
+
+        .slot-player {
+            font-size: clamp(1rem, 3vw, 1.2rem);
+            color: #ff3366;
+            font-weight: 600;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 0.5rem 1.25rem;
+            border-radius: 1.25rem;
+            border: 0.125rem solid rgba(255, 51, 102, 0.3);
+            max-width: 90%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* Decision Buttons */
+        .decision-buttons {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.25rem;
+            opacity: 0;
+            animation: fadeInDecision 0.5s ease 3s forwards;
+            width: 100%;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        @keyframes fadeInDecision {
+            to { opacity: 1; }
+        }
+
+        .decision-btn {
+            padding: clamp(0.75rem, 2vw, 0.938rem) clamp(1.25rem, 3vw, 1.875rem);
+            border: none;
+            border-radius: 0.938rem;
+            font-size: clamp(1rem, 2.5vw, 1.2rem);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.625rem;
+            min-width: min(150px, 45%);
+            justify-content: center;
+            touch-action: manipulation;
+        }
+
+        .accept-btn {
+            background: linear-gradient(145deg, #00b894, #00a085);
+            color: white;
+            box-shadow: 0 10px 20px rgba(0, 184, 148, 0.3);
+        }
+
+        .accept-btn:hover, .accept-btn:active {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 30px rgba(0, 184, 148, 0.4);
+        }
+
+        .reject-btn {
+            background: linear-gradient(145deg, #e74c3c, #c0392b);
+            color: white;
+            box-shadow: 0 10px 20px rgba(231, 76, 60, 0.3);
+        }
+
+        .reject-btn:hover, .reject-btn:active {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 30px rgba(231, 76, 60, 0.4);
+        }
+
+        /* Penalty Screen */
+        .penalty-screen {
+            background: rgba(231, 76, 60, 0.1);
+            border: 0.188rem solid #e74c3c;
+            border-radius: 1.25rem;
+            padding: 1.5rem;
+            text-align: center;
+            margin-top: 1.25rem;
+            display: none;
+            animation: penaltyAppear 0.5s ease;
+            width: 100%;
+        }
+
+        @keyframes penaltyAppear {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .penalty-title {
+            color: #e74c3c;
+            font-size: clamp(1.3rem, 4vw, 1.8rem);
+            font-weight: 800;
+            margin-bottom: 1.25rem;
+            text-shadow: 0 0 20px rgba(231, 76, 60, 0.5);
+        }
+
+        .penalty-amount {
+            font-size: clamp(2rem, 6vw, 3rem);
+            font-weight: 900;
+            color: #ff3366;
+            margin: 1.25rem 0;
+            text-shadow: 0 0 30px rgba(255, 51, 102, 0.7);
+            animation: penaltyPulse 1s infinite;
+        }
+
+        @keyframes penaltyPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .penalty-task {
+            font-size: clamp(1rem, 3vw, 1.3rem);
+            color: #fff;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 0.938rem;
+            border-radius: 0.938rem;
+            margin: 1.25rem 0;
+            border-left: 0.25rem solid #fdcb6e;
+            word-break: break-word;
+        }
+
+        .continue-btn {
+            background: linear-gradient(145deg, #6c5ce7, #5a4fcf);
+            color: white;
+            border: none;
+            border-radius: 0.938rem;
+            padding: 0.938rem clamp(1.5rem, 4vw, 2.5rem);
+            font-size: clamp(1rem, 3vw, 1.2rem);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 1.25rem;
+            box-shadow: 0 10px 20px rgba(108, 92, 231, 0.3);
+            touch-action: manipulation;
+        }
+
+        .continue-btn:hover, .continue-btn:active {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 30px rgba(108, 92, 231, 0.4);
+        }
+
+        /* Close Button */
+        .slot-close {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: rgba(0, 0, 0, 0.5);
+            border: 0.125rem solid #444;
+            border-radius: 50%;
+            width: 2.5rem;
+            height: 2.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 10;
+        }
+
+        .slot-close:hover, .slot-close:active {
+            background: #ff3366;
+            border-color: #ff3366;
+            transform: rotate(90deg);
+        }
+
+        /* Used Tasks */
+        .used-tasks {
+            margin-top: 1.5rem;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 0.938rem;
+            padding: 1.25rem;
+            border: 0.063rem solid rgba(255, 255, 255, 0.1);
+            width: 100%;
+        }
+
+        .used-tasks-title {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.9rem;
+            margin-bottom: 0.625rem;
+            text-transform: uppercase;
+            letter-spacing: 0.063rem;
+        }
+
+        .used-tasks-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            max-height: 6.25rem;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .used-task-item {
+            background: rgba(255, 51, 102, 0.1);
+            padding: 0.375rem 0.75rem;
+            border-radius: 0.75rem;
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.7);
+            border: 0.063rem solid rgba(255, 51, 102, 0.2);
+            word-break: break-word;
+        }
+
+        /* Game Setup */
+        .game-setup {
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 1.25rem;
+            padding: 1.5rem;
+            margin: 1.25rem;
+            border: 0.125rem solid rgba(255, 51, 102, 0.3);
+        }
+
+        .setup-title {
+            text-align: center;
+            font-size: clamp(1.2rem, 4vw, 1.5rem);
+            margin-bottom: 1.25rem;
+            color: #ff3366;
+        }
+
+        .setup-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .setup-input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .setup-label {
+            color: rgba(255, 255, 255, 0.8);
+            font-weight: 500;
+            font-size: clamp(0.9rem, 2vw, 1rem);
+        }
+
+        .setup-input {
+            background: rgba(255, 255, 255, 0.05);
+            border: 0.125rem solid rgba(255, 255, 255, 0.1);
+            border-radius: 0.625rem;
+            padding: 0.75rem;
+            color: white;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+
+        .setup-input:focus {
+            outline: none;
+            border-color: #ff3366;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .setup-players {
+            margin-top: 1.25rem;
+        }
+
+        .players-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.625rem;
+            margin-top: 0.625rem;
+        }
+
+        .player-tag {
+            background: rgba(108, 92, 231, 0.2);
+            padding: 0.5rem 1rem;
+            border-radius: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            border: 0.063rem solid rgba(108, 92, 231, 0.3);
+            max-width: 100%;
+        }
+
+        .player-gender {
+            font-size: 0.8rem;
+            padding: 0.125rem 0.375rem;
+            border-radius: 0.625rem;
+            font-weight: 600;
+        }
+
+        .player-gender.male {
+            background: rgba(52, 152, 219, 0.3);
+            color: #3498DB;
+        }
+
+        .player-gender.female {
+            background: rgba(232, 67, 147, 0.3);
+            color: #E84393;
+        }
+
+        .player-remove {
+            background: none;
+            border: none;
+            color: rgba(255, 255, 255, 0.5);
+            cursor: pointer;
+            padding: 0.125rem;
+            border-radius: 50%;
+            width: 1.25rem;
+            height: 1.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .player-remove:hover, .player-remove:active {
+            background: rgba(255, 51, 102, 0.3);
+            color: white;
+        }
+
+        .start-game-btn {
+            width: 100%;
+            padding: 1rem;
+            background: linear-gradient(145deg, #ff3366, #e62e5c);
+            border: none;
+            border-radius: 0.938rem;
+            color: white;
+            font-size: clamp(1rem, 3vw, 1.2rem);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 1.25rem;
+            box-shadow: 0 10px 20px rgba(255, 51, 102, 0.3);
+            touch-action: manipulation;
+        }
+
+        .start-game-btn:hover, .start-game-btn:active {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 30px rgba(255, 51, 102, 0.4);
+        }
+
+        /* Gender Selection */
+        .gender-selection {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .gender-btn {
+            flex: 1;
+            padding: 0.75rem;
+            border: 0.125rem solid rgba(255, 255, 255, 0.1);
+            border-radius: 0.625rem;
+            background: rgba(255, 255, 255, 0.05);
+            color: rgba(255, 255, 255, 0.6);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            font-weight: 500;
+        }
+
+        .gender-btn.active {
+            border-color: currentColor;
+            color: white;
+        }
+
+        .gender-btn.male.active {
+            background: rgba(52, 152, 219, 0.2);
+            color: #3498DB;
+        }
+
+        .gender-btn.female.active {
+            background: rgba(232, 67, 147, 0.2);
+            color: #E84393;
+        }
+
+        /* ===== OTHER GAMES MODALS ===== */
+        .game-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: max(env(safe-area-inset-top), 0.5rem) max(env(safe-area-inset-right), 0.5rem) max(env(safe-area-inset-bottom), 0.5rem) max(env(safe-area-inset-left), 0.5rem);
+        }
+
+        .game-modal-content {
+            background: var(--dark);
+            border-radius: 1.5rem;
+            width: 100%;
+            max-width: min(600px, 95vw);
+            max-height: min(90vh, 100% - 2rem);
+            overflow-y: auto;
+            border: 0.125rem solid var(--primary);
+            animation: modalAppear 0.3s ease;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        @keyframes modalAppear {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* ===== TOUCH OPTIMIZATIONS ===== */
+        @media (hover: none) and (pointer: coarse) {
+            .game-card:hover {
+                transform: none;
+            }
+            
+            .play-btn:hover, .save-btn:hover, .start-game-btn:hover,
+            .big-start-btn:hover, .accept-btn:hover, .reject-btn:hover,
+            .continue-btn:hover, .slot-close:hover {
+                transform: none;
+            }
+            
+            .play-btn:active, .save-btn:active, .start-game-btn:active,
+            .big-start-btn:active, .accept-btn:active, .reject-btn:active,
+            .continue-btn:active, .slot-close:active {
+                transform: scale(0.95);
+            }
+        }
+
+        /* ===== ORIENTATION HANDLING ===== */
+        @media (orientation: landscape) and (max-height: 600px) {
+            .app-container {
+                padding-bottom: 4rem;
+            }
+            
+            .bottom-nav {
+                height: 4rem;
+            }
+            
+            .nav-item {
+                padding: 0.25rem 0.5rem;
+            }
+            
+            .nav-label {
+                font-size: 0.7rem;
+            }
+            
+            .slot-machine-container {
+                max-height: 85vh;
+            }
+            
+            .reel-container {
+                height: 8rem;
+            }
+        }
+
+        /* ===== DARK MODE SUPPORT ===== */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: #000;
+            }
+        }
+
+        /* ===== SAFE AREA INSETS FOR NOTCH ===== */
+        @supports (padding: max(0px)) {
+            .header, .bottom-nav, .slot-machine-modal, .game-modal {
+                padding-left: max(1rem, env(safe-area-inset-left));
+                padding-right: max(1rem, env(safe-area-inset-right));
+            }
+            
+            .header {
+                padding-top: max(1rem, env(safe-area-inset-top));
+            }
+            
+            .bottom-nav {
+                padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Splash Screen -->
+    <div class="splash-screen">
+        <div class="splash-logo">
+            <i class="fas fa-dice"></i>
+        </div>
+        <h1 class="splash-title">TRIX</h1>
+        <p class="splash-subtitle">Welcome to TRIX by Hoji</p>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast">
+        <i class="fas fa-check-circle"></i>
+        <span id="toastMessage">Профиль успешно сохранен!</span>
+    </div>
+
+    <!-- Main App -->
+    <div class="app-container" id="appContainer">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <div class="logo-icon">
+                    <i class="fas fa-dice"></i>
+                </div>
+                <div class="logo-text">TRIX</div>
+            </div>
+            <div class="user-badge" id="userBadge" onclick="switchToProfile()">
+                <div class="user-avatar" id="headerAvatar">
+                    <i class="fas fa-user"></i>
+                </div>
+                <div style="overflow: hidden; text-overflow: ellipsis;">
+                    <div id="headerName" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Гость</div>
+                    <div style="font-size: 0.8rem; color: rgba(255,255,255,0.6);">Профиль</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="content">
+            <!-- Home Page -->
+            <div class="page active" id="homePage">
+                <div class="hero">
+                    <h1>Игры для взрослой компании</h1>
+                    <p>TRIX создан для незабываемых вечеров в кругу друзей. 5 уникальных игр, адаптирующихся под вашу компанию от 3 до 10 человек.</p>
+                    <div class="stats">
+                        <div class="stat-item">
+                            <span class="stat-number">5</span>
+                            <span class="stat-label">Игр</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-number">3-10</span>
+                            <span class="stat-label">Игроков</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-number">18+</span>
+                            <span class="stat-label">Возраст</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="padding: 1rem; max-width: 600px; margin: 0 auto;">
+                    <h2 style="margin-bottom: 1.25rem; text-align: center;">Как играть?</h2>
+                    <div style="background: rgba(255,255,255,0.03); padding: 1.25rem; border-radius: 1rem; border: 1px solid rgba(255,255,255,0.05);">
+                        <ol style="padding-left: 1.25rem; line-height: 1.8; color: rgba(255,255,255,0.8);">
+                            <li>Настройте профиль (возраст 18+)</li>
+                            <li>Создайте комнату или присоединитесь</li>
+                            <li>Выберите игру и количество игроков</li>
+                            <li>Начните играть по очереди</li>
+                            <li>Выполняйте задания и получайте удовольствие!</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Games Page -->
+            <div class="page" id="gamesPage">
+                <div class="games-container">
+                    <!-- Game 1: Slot Machine -->
+                    <div class="game-card">
+                        <div class="game-icon">
+                            <i class="fas fa-kiss-wink-heart"></i>
+                        </div>
+                        <h3 class="game-title">Слот-автомат</h3>
+                        <p class="game-description">4 слота с романтическими действиями, желаниями и случайными игроками. Уникальные задания каждый раунд.</p>
+                        <div class="game-tags">
+                            <span class="tag adult">18+</span>
+                            <span class="tag romance">Романтика</span>
+                            <span class="tag drama">Драма</span>
+                        </div>
+                        <button class="play-btn" onclick="openSlotGame()">
+                            <i class="fas fa-play"></i> Играть
+                        </button>
+                    </div>
+
+                    <!-- Game 2: Truth or Dare -->
+                    <div class="game-card">
+                        <div class="game-icon">
+                            <i class="fas fa-question-circle"></i>
+                        </div>
+                        <h3 class="game-title">Искренность</h3>
+                        <p class="game-description">Классическая игра "Правда или Действие" с эксклюзивными вопросами для взрослых.</p>
+                        <div class="game-tags">
+                            <span class="tag adult">18+</span>
+                            <span class="tag drama">Драма</span>
+                        </div>
+                        <button class="play-btn" onclick="openTruthGame()">
+                            <i class="fas fa-play"></i> Играть
+                        </button>
+                    </div>
+
+                    <!-- Game 3: Alco Wheel -->
+                    <div class="game-card">
+                        <div class="game-icon">
+                            <i class="fas fa-cocktail"></i>
+                        </div>
+                        <h3 class="game-title">Алко-колесо</h3>
+                        <p class="game-description">Вращайте колесо с напитками и заданиями. Идеально для веселой вечеринки.</p>
+                        <div class="game-tags">
+                            <span class="tag adult">18+</span>
+                        </div>
+                        <button class="play-btn" onclick="openAlcoGame()">
+                            <i class="fas fa-play"></i> Играть
+                        </button>
+                    </div>
+
+                    <!-- Game 4: Romantic Challenge -->
+                    <div class="game-card">
+                        <div class="game-icon">
+                            <i class="fas fa-heartbeat"></i>
+                        </div>
+                        <h3 class="game-title">Романтический вызов</h3>
+                        <p class="game-description">Парные задания для усиления связи между игроками. Только для смелых!</p>
+                        <div class="game-tags">
+                            <span class="tag adult">18+</span>
+                            <span class="tag romance">Романтика</span>
+                        </div>
+                        <button class="play-btn" onclick="openRomanceGame()">
+                            <i class="fas fa-play"></i> Играть
+                        </button>
+                    </div>
+
+                    <!-- Game 5: Casino Night -->
+                    <div class="game-card">
+                        <div class="game-icon">
+                            <i class="fas fa-coins"></i>
+                        </div>
+                        <h3 class="game-title">Азартная ночь</h3>
+                        <p class="game-description">Классические азартные игры с виртуальными ставками от 0.1€ до 1€.</p>
+                        <div class="game-tags">
+                            <span class="tag adult">18+</span>
+                        </div>
+                        <button class="play-btn" onclick="openCasinoGame()">
+                            <i class="fas fa-play"></i> Играть
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Profile Page -->
+            <div class="page" id="profilePage">
+                <div class="profile-container">
+                    <div class="profile-header">
+                        <div class="profile-avatar-wrapper" onclick="changeAvatar()">
+                            <div class="profile-avatar" id="profileAvatar">
+                                <i class="fas fa-user"></i>
+                            </div>
+                            <div class="avatar-change">
+                                <i class="fas fa-camera"></i>
+                            </div>
+                        </div>
+                        <h2 class="text-gradient">Настройки профиля</h2>
+                        <p style="color: rgba(255,255,255,0.6); margin-top: 0.5rem;">Только для лиц старше 18 лет</p>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Имя игрока</label>
+                        <input type="text" class="form-input" id="playerName" placeholder="Введите ваше имя" maxlength="20">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Возраст</label>
+                        <input type="number" class="form-input" id="playerAge" min="18" max="100" placeholder="Ваш возраст">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Ваш пол</label>
+                        <div class="gender-selection">
+                            <button class="gender-btn male active" type="button" data-gender="male" onclick="selectGender('male')">
+                                <i class="fas fa-mars"></i> Мужской
+                            </button>
+                            <button class="gender-btn female" type="button" data-gender="female" onclick="selectGender('female')">
+                                <i class="fas fa-venus"></i> Женский
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Аватар</label>
+                        <select class="form-input" id="avatarSelect" onchange="updateAvatar()">
+                            <option value="user">👤 Стандартный</option>
+                            <option value="user-tie">👔 Бизнес</option>
+                            <option value="crown">👑 Король</option>
+                            <option value="ghost">👻 Призрак</option>
+                            <option value="robot">🤖 Робот</option>
+                            <option value="cat">😺 Кот</option>
+                        </select>
+                    </div>
+
+                    <div class="age-warning" id="ageWarning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <strong> Внимание!</strong> Игра предназначена только для лиц старше 18 лет.
+                    </div>
+
+                    <button class="save-btn" onclick="saveProfile()">
+                        <i class="fas fa-save"></i> Сохранить профиль
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <!-- Bottom Navigation -->
+        <div class="bottom-nav">
+            <div class="nav-item active" data-page="home">
+                <i class="fas fa-home nav-icon"></i>
+                <span class="nav-label">Главная</span>
+            </div>
+            <div class="nav-item" data-page="games">
+                <i class="fas fa-gamepad nav-icon"></i>
+                <span class="nav-label">Игры</span>
+            </div>
+            <div class="nav-item" data-page="profile">
+                <i class="fas fa-user nav-icon"></i>
+                <span class="nav-label">Профиль</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slot Machine Modal -->
+    <div class="slot-machine-modal" id="slotModal">
+        <div class="slot-machine-container" id="slotMachineContent">
+            <!-- Content will be loaded here -->
+        </div>
+    </div>
+
+    <!-- Truth or Dare Modal -->
+    <div class="game-modal" id="truthModal">
+        <div class="game-modal-content">
+            <div class="modal-header" style="padding: 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; justify-content: space-between; align-items: center;">
+                <h2 style="font-size: 1.5rem; font-weight: 600;">🤔 Искренность</h2>
+                <button class="slot-close" onclick="closeGameModal('truthModal')">&times;</button>
+            </div>
+            <div id="truthGameContent" style="padding: 1.5rem;">
+                <!-- Truth or Dare game content -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Alco Wheel Modal -->
+    <div class="game-modal" id="alcoModal">
+        <div class="game-modal-content">
+            <div class="modal-header" style="padding: 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; justify-content: space-between; align-items: center;">
+                <h2 style="font-size: 1.5rem; font-weight: 600;">🍸 Алко-колесо</h2>
+                <button class="slot-close" onclick="closeGameModal('alcoModal')">&times;</button>
+            </div>
+            <div id="alcoGameContent" style="padding: 1.5rem;">
+                <!-- Alco Wheel game content -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Romance Game Modal -->
+    <div class="game-modal" id="romanceModal">
+        <div class="game-modal-content">
+            <div class="modal-header" style="padding: 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; justify-content: space-between; align-items: center;">
+                <h2 style="font-size: 1.5rem; font-weight: 600;">💖 Романтический вызов</h2>
+                <button class="slot-close" onclick="closeGameModal('romanceModal')">&times;</button>
+            </div>
+            <div id="romanceGameContent" style="padding: 1.5rem;">
+                <!-- Romance game content -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Casino Game Modal -->
+    <div class="game-modal" id="casinoModal">
+        <div class="game-modal-content">
+            <div class="modal-header" style="padding: 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; justify-content: space-between; align-items: center;">
+                <h2 style="font-size: 1.5rem; font-weight: 600;">🎰 Азартная ночь</h2>
+                <button class="slot-close" onclick="closeGameModal('casinoModal')">&times;</button>
+            </div>
+            <div id="casinoGameContent" style="padding: 1.5rem;">
+                <!-- Casino game content -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== GLOBAL VARIABLES =====
+        let userProfile = {
+            name: 'Гость',
+            age: 18,
+            avatar: 'user',
+            gender: 'male', // 'male' or 'female'
+            gamesPlayed: 0,
+            wins: 0,
+            balance: 0
+        };
+
+        let slotGameState = {
+            players: [], // array of {name: string, gender: 'male'|'female'}
+            currentPlayerIndex: 0,
+            usedActions: new Set(),
+            isSpinning: false,
+            currentResult: null
+        };
+
+        // Different tasks for different gender combinations
+        const tasks = {
+            // Male to Male tasks
+            'male-male': [
+                { text: 'Пожми руку', emoji: '🤝', category: 'action' },
+                { text: 'Похлопай по плечу', emoji: '👏', category: 'action' },
+                { text: 'Скажи комплимент о стиле', emoji: '👔', category: 'compliment' },
+                { text: 'Предложи выпить вместе', emoji: '🍻', category: 'action' },
+                { text: 'Расскажи смешную историю', emoji: '😂', category: 'story' },
+                { text: 'Потанцуй вместе', emoji: '🕺', category: 'action' },
+                { text: 'Сделай массаж плеч', emoji: '💆‍♂️', category: 'action' },
+                { text: 'Поиграй в армрестлинг', emoji: '💪', category: 'game' },
+                { text: 'Спой песню вместе', emoji: '🎤', category: 'action' },
+                { text: 'Сыграй в игру на телефоне', emoji: '📱', category: 'game' }
+            ],
+            
+            // Male to Female tasks
+            'male-female': [
+                { text: 'Поцелуй в щеку', emoji: '💋', category: 'action' },
+                { text: 'Сделай комплимент', emoji: '💝', category: 'compliment' },
+                { text: 'Пригласи на танец', emoji: '💃', category: 'action' },
+                { text: 'Подари цветок', emoji: '🌹', category: 'gift' },
+                { text: 'Скажи тост в ее честь', emoji: '🥂', category: 'toast' },
+                { text: 'Проводи до дома', emoji: '🏠', category: 'action' },
+                { text: 'Сделай массаж рук', emoji: '💆‍♀️', category: 'action' },
+                { text: 'Напиши стих', emoji: '📝', category: 'creative' },
+                { text: 'Сфотографируйтесь вместе', emoji: '📸', category: 'action' },
+                { text: 'Спой серенаду', emoji: '🎵', category: 'action' }
+            ],
+            
+            // Female to Male tasks
+            'female-male': [
+                { text: 'Поцелуй в щеку', emoji: '💋', category: 'action' },
+                { text: 'Сделай комплимент', emoji: '💝', category: 'compliment' },
+                { text: 'Пригласи на танец', emoji: '🕺', category: 'action' },
+                { text: 'Приготовь напиток', emoji: '🍸', category: 'action' },
+                { text: 'Погладь по голове', emoji: '👋', category: 'action' },
+                { text: 'Скажи что-то милое', emoji: '😊', category: 'compliment' },
+                { text: 'Сделай массаж шеи', emoji: '💆‍♂️', category: 'action' },
+                { text: 'Нарисуй портрет', emoji: '🎨', category: 'creative' },
+                { text: 'Сфотографируйтесь вместе', emoji: '📸', category: 'action' },
+                { text: 'Спой песню', emoji: '🎵', category: 'action' }
+            ],
+            
+            // Female to Female tasks
+            'female-female': [
+                { text: 'Обними подругу', emoji: '🤗', category: 'action' },
+                { text: 'Сделай комплимент', emoji: '💝', category: 'compliment' },
+                { text: 'Сделай прическу', emoji: '💇‍♀️', category: 'action' },
+                { text: 'Подари украшение', emoji: '💎', category: 'gift' },
+                { text: 'Сделай макияж', emoji: '💄', category: 'action' },
+                { text: 'Потанцуй вместе', emoji: '💃', category: 'action' },
+                { text: 'Сделай массаж спины', emoji: '💆‍♀️', category: 'action' },
+                { text: 'Спой дуэтом', emoji: '🎤', category: 'action' },
+                { text: 'Сфотографируйтесь', emoji: '📸', category: 'action' },
+                { text: 'Сделай маникюр', emoji: '💅', category: 'action' }
+            ]
+        };
+
+        const intensities = [
+            { text: 'Нежный', emoji: '😊' },
+            { text: 'Страстный', emoji: '😍' },
+            { text: 'Мимолетный', emoji: '😉' },
+            { text: 'Игривый', emoji: '😏' },
+            { text: 'Теплый', emoji: '🥰' },
+            { text: 'Заботливый', emoji: '😌' }
+        ];
+
+        const amounts = [
+            { text: '0.1€', emoji: '💰', value: 0.1 },
+            { text: '0.2€', emoji: '💰', value: 0.2 },
+            { text: '0.5€', emoji: '💰', value: 0.5 },
+            { text: '1€', emoji: '💰', value: 1 },
+            { text: '2€', emoji: '💰', value: 2 },
+            { text: 'Комплимент', emoji: '💬', value: 0 },
+            { text: 'Тост', emoji: '🥂', value: 0 },
+            { text: 'Подарок', emoji: '🎁', value: 0 },
+            { text: 'Сюрприз', emoji: '🎉', value: 0 }
+        ];
+
+        const penalties = [
+            { amount: '0.01€', task: 'Выпей стакан воды залпом' },
+            { amount: '0.05€', task: 'Сделай 10 приседаний' },
+            { amount: '0.10€', task: 'Спой детскую песенку' },
+            { amount: '0.20€', task: 'Станцуй 30 секунд' },
+            { amount: '0.50€', task: 'Скажи комплимент каждому игроку' },
+            { amount: '1.00€', task: 'Выполни 20 отжиманий' },
+            { amount: '1.50€', task: 'Изобрази животное 1 минуту' },
+            { amount: '2.00€', task: 'Съешь что-то острое или кислое' }
+        ];
+
+        // ===== INITIALIZATION =====
+        document.addEventListener('DOMContentLoaded', function() {
+            // Load profile from localStorage
+            loadProfile();
+            
+            // Setup navigation
+            setupNavigation();
+            
+            // Check if user is 18+
+            checkAge();
+            
+            // Setup touch events for better mobile experience
+            setupTouchEvents();
+            
+            // Handle orientation changes
+            window.addEventListener('orientationchange', handleOrientationChange);
+            
+            // Prevent pinch zoom on iOS
+            document.addEventListener('gesturestart', function(e) {
+                e.preventDefault();
+            });
+        });
+
+        // ===== TOUCH EVENT HANDLING =====
+        function setupTouchEvents() {
+            // Add touch feedback to buttons
+            const buttons = document.querySelectorAll('button');
+            buttons.forEach(btn => {
+                btn.addEventListener('touchstart', function() {
+                    this.style.opacity = '0.8';
+                });
+                
+                btn.addEventListener('touchend', function() {
+                    this.style.opacity = '1';
+                });
+            });
+        }
+
+        function handleOrientationChange() {
+            // Wait for orientation to settle
+            setTimeout(() => {
+                // Force redraw of slot machine if open
+                if (document.getElementById('slotModal').style.display === 'flex') {
+                    const content = document.getElementById('slotMachineContent');
+                    const display = content.style.display;
+                    content.style.display = 'none';
+                    setTimeout(() => {
+                        content.style.display = 'block';
+                    }, 10);
+                }
+            }, 300);
+        }
+
+        // ===== NAVIGATION =====
+        function setupNavigation() {
+            const navItems = document.querySelectorAll('.nav-item');
+            navItems.forEach(item => {
+                item.addEventListener('click', function() {
+                    const page = this.getAttribute('data-page');
+                    
+                    // Update active nav item
+                    navItems.forEach(nav => nav.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // Show corresponding page
+                    document.querySelectorAll('.page').forEach(pageEl => {
+                        pageEl.classList.remove('active');
+                    });
+                    
+                    document.getElementById(page + 'Page').classList.add('active');
+                    
+                    // Scroll to top when changing pages
+                    document.querySelector('.content').scrollTop = 0;
+                });
+            });
+        }
+
+        function switchToProfile() {
+            document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+            document.querySelector('.nav-item[data-page="profile"]').classList.add('active');
+            
+            document.querySelectorAll('.page').forEach(pageEl => {
+                pageEl.classList.remove('active');
+            });
+            document.getElementById('profilePage').classList.add('active');
+        }
+
+        // ===== PROFILE MANAGEMENT =====
+        function loadProfile() {
+            const saved = localStorage.getItem('trixProfile');
+            if (saved) {
+                userProfile = JSON.parse(saved);
+                updateProfileDisplay();
+            }
+        }
+
+        function saveProfile() {
+            const name = document.getElementById('playerName').value.trim();
+            const age = parseInt(document.getElementById('playerAge').value);
+            const avatar = document.getElementById('avatarSelect').value;
+
+            if (!name || !age) {
+                showToast('Пожалуйста, заполните все поля');
+                return;
+            }
+
+            if (age < 18) {
+                document.getElementById('ageWarning').style.display = 'block';
+                showToast('Только для лиц старше 18 лет!', 'error');
+                return;
+            }
+
+            userProfile = {
+                ...userProfile,
+                name: name,
+                age: age,
+                avatar: avatar
+            };
+
+            localStorage.setItem('trixProfile', JSON.stringify(userProfile));
+            updateProfileDisplay();
+            
+            document.getElementById('ageWarning').style.display = 'none';
+            showToast('✅ Профиль успешно сохранен!');
+        }
+
+        function updateProfileDisplay() {
+            // Update header
+            document.getElementById('headerName').textContent = userProfile.name;
+            document.getElementById('headerAvatar').innerHTML = `<i class="fas fa-${userProfile.avatar}"></i>`;
+            
+            // Update profile form
+            document.getElementById('playerName').value = userProfile.name;
+            document.getElementById('playerAge').value = userProfile.age;
+            document.getElementById('avatarSelect').value = userProfile.avatar;
+            
+            // Update gender selection
+            const genderBtns = document.querySelectorAll('.gender-btn');
+            genderBtns.forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.getAttribute('data-gender') === userProfile.gender) {
+                    btn.classList.add('active');
+                }
+            });
+            
+            // Update profile avatar
+            document.getElementById('profileAvatar').innerHTML = `<i class="fas fa-${userProfile.avatar}"></i>`;
+        }
+
+        function selectGender(gender) {
+            userProfile.gender = gender;
+            const genderBtns = document.querySelectorAll('.gender-btn');
+            genderBtns.forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.getAttribute('data-gender') === gender) {
+                    btn.classList.add('active');
+                }
+            });
+        }
+
+        function updateAvatar() {
+            const avatar = document.getElementById('avatarSelect').value;
+            document.getElementById('profileAvatar').innerHTML = `<i class="fas fa-${avatar}"></i>`;
+        }
+
+        function changeAvatar() {
+            const avatars = ['user', 'user-tie', 'crown', 'ghost', 'robot', 'cat'];
+            const currentIndex = avatars.indexOf(document.getElementById('avatarSelect').value);
+            const nextIndex = (currentIndex + 1) % avatars.length;
+            document.getElementById('avatarSelect').value = avatars[nextIndex];
+            updateAvatar();
+        }
+
+        function checkAge() {
+            if (userProfile.age < 18) {
+                setTimeout(() => {
+                    switchToProfile();
+                    document.getElementById('ageWarning').style.display = 'block';
+                }, 3000);
+            }
+        }
+
+        // ===== TOAST NOTIFICATIONS =====
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toastMessage');
+            
+            toastMessage.textContent = message;
+            
+            if (type === 'error') {
+                toast.style.background = 'var(--primary)';
+            } else {
+                toast.style.background = 'var(--success)';
+            }
+            
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // ===== SLOT MACHINE GAME =====
+        function openSlotGame() {
+            if (userProfile.age < 18) {
+                showToast('Игра доступна только для лиц старше 18 лет!', 'error');
+                switchToProfile();
+                return;
+            }
+
+            const modal = document.getElementById('slotModal');
+            const content = document.getElementById('slotMachineContent');
+            
+            // Add current user to players list automatically
+            slotGameState.players = [{
+                name: userProfile.name,
+                gender: userProfile.gender
+            }];
+            
+            content.innerHTML = `
+                <button class="slot-close" onclick="closeSlotGame()">&times;</button>
+                
+                <div class="slot-header">
+                    <h1 class="slot-title">🎰 СЛОТ-АВТОМАТ</h1>
+                    <div class="current-turn">Настройка игры</div>
+                </div>
+                
+                <div class="game-setup">
+                    <h3 class="setup-title">Настройте игру</h3>
+                    
+                    <div class="setup-grid">
+                        <div class="setup-input-group">
+                            <label class="setup-label">Добавить игрока</label>
+                            <div style="display: flex; gap: 0.5rem; align-items: center;">
+                                <input type="text" id="newPlayerName" class="setup-input" placeholder="Имя игрока" style="flex: 1;">
+                                <div class="gender-selection" style="flex: 1; margin: 0;">
+                                    <button class="gender-btn male active" type="button" data-gender="male" onclick="selectNewPlayerGender('male')">
+                                        <i class="fas fa-mars"></i>
+                                    </button>
+                                    <button class="gender-btn female" type="button" data-gender="female" onclick="selectNewPlayerGender('female')">
+                                        <i class="fas fa-venus"></i>
+                                    </button>
+                                </div>
+                                <button onclick="addPlayer()" style="background: var(--primary); border: none; border-radius: 0.625rem; color: white; padding: 0.75rem; cursor: pointer; flex-shrink: 0;">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="setup-players">
+                        <div class="setup-label">Игроки (минимум 3):</div>
+                        <div class="players-list" id="playersList">
+                            <div class="player-tag">
+                                ${userProfile.name}
+                                <span class="player-gender ${userProfile.gender}">
+                                    ${userProfile.gender === 'male' ? '♂' : '♀'}
+                                </span>
+                                <span style="color: rgba(255,255,255,0.5); font-size: 0.8rem;">(Вы)</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button class="start-game-btn" onclick="startSlotGame()" id="startGameBtn">
+                        <i class="fas fa-play"></i> Начать игру (${slotGameState.players.length}/10)
+                    </button>
+                </div>
+            `;
+            
+            modal.style.display = 'flex';
+            updateStartGameButton();
+        }
+
+        let newPlayerGender = 'male';
+
+        function selectNewPlayerGender(gender) {
+            newPlayerGender = gender;
+            const genderBtns = document.querySelectorAll('#slotMachineContent .gender-selection .gender-btn');
+            genderBtns.forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.getAttribute('data-gender') === gender) {
+                    btn.classList.add('active');
+                }
+            });
+        }
+
+        function addPlayer() {
+            const input = document.getElementById('newPlayerName');
+            const name = input.value.trim();
+            
+            if (name && name.length > 0) {
+                // Check if player already exists
+                if (slotGameState.players.some(p => p.name === name)) {
+                    showToast('Игрок с таким именем уже существует!', 'error');
+                    return;
+                }
+                
+                if (slotGameState.players.length >= 10) {
+                    showToast('Максимум 10 игроков!', 'error');
+                    return;
+                }
+                
+                const player = {
+                    name: name,
+                    gender: newPlayerGender
+                };
+                
+                slotGameState.players.push(player);
+                
+                const playersList = document.getElementById('playersList');
+                const playerTag = document.createElement('div');
+                playerTag.className = 'player-tag';
+                playerTag.innerHTML = `
+                    ${name}
+                    <span class="player-gender ${newPlayerGender}">
+                        ${newPlayerGender === 'male' ? '♂' : '♀'}
+                    </span>
+                    <button class="player-remove" onclick="removePlayer('${name}')">&times;</button>
+                `;
+                playersList.appendChild(playerTag);
+                input.value = '';
+                
+                updateStartGameButton();
+            }
+        }
+
+        function removePlayer(name) {
+            if (name === userProfile.name) {
+                showToast('Нельзя удалить себя!', 'error');
+                return;
+            }
+            
+            slotGameState.players = slotGameState.players.filter(p => p.name !== name);
+            
+            const playersList = document.getElementById('playersList');
+            const playerTags = playersList.querySelectorAll('.player-tag');
+            
+            playerTags.forEach(tag => {
+                if (tag.textContent.includes(name)) {
+                    tag.remove();
+                }
+            });
+            
+            updateStartGameButton();
+        }
+
+        function updateStartGameButton() {
+            const btn = document.getElementById('startGameBtn');
+            if (btn) {
+                const count = slotGameState.players.length;
+                btn.innerHTML = `<i class="fas fa-play"></i> Начать игру (${count}/10)`;
+                btn.disabled = count < 3;
+                btn.style.opacity = count < 3 ? '0.5' : '1';
+            }
+        }
+
+        function startSlotGame() {
+            if (slotGameState.players.length < 3) {
+                showToast('Нужно минимум 3 игрока!', 'error');
+                return;
+            }
+            
+            if (slotGameState.players.length > 10) {
+                showToast('Максимум 10 игроков!', 'error');
+                return;
+            }
+            
+            // Initialize game state
+            slotGameState.currentPlayerIndex = 0;
+            slotGameState.usedActions = new Set();
+            slotGameState.isSpinning = false;
+            slotGameState.currentResult = null;
+            
+            // Show game interface
+            showSlotGameInterface();
+        }
+
+        function showSlotGameInterface() {
+            const content = document.getElementById('slotMachineContent');
+            const currentPlayer = slotGameState.players[slotGameState.currentPlayerIndex];
+            
+            content.innerHTML = `
+                <button class="slot-close" onclick="closeSlotGame()">&times;</button>
+                
+                <div class="slot-header">
+                    <h1 class="slot-title">🎰 СЛОТ-АВТОМАТ</h1>
+                    <div class="current-turn">
+                        Сейчас очередь: <span style="color: #ff3366;">${currentPlayer.name}</span>
+                        <div style="font-size: 0.9rem; color: rgba(255,255,255,0.6);">
+                            Игрок ${slotGameState.currentPlayerIndex + 1} из ${slotGameState.players.length}
+                            <span class="player-gender ${currentPlayer.gender}" style="margin-left: 0.5rem;">
+                                ${currentPlayer.gender === 'male' ? '♂' : '♀'}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="slot-body">
+                    <div class="slot-reels-container">
+                        <div class="slot-reels">
+                            <div class="reel-container">
+                                <div class="reel" id="reel1">
+                                    <div class="reel-item" style="transform: translateZ(180px)">🎰</div>
+                                    <div class="reel-item" style="transform: rotateX(60deg) translateZ(180px)">💋</div>
+                                    <div class="reel-item" style="transform: rotateX(120deg) translateZ(180px)">🤗</div>
+                                    <div class="reel-item" style="transform: rotateX(180deg) translateZ(180px)">💝</div>
+                                    <div class="reel-item" style="transform: rotateX(240deg) translateZ(180px)">🎁</div>
+                                    <div class="reel-item" style="transform: rotateX(300deg) translateZ(180px)">🥂</div>
+                                </div>
+                            </div>
+                            
+                            <div class="reel-container">
+                                <div class="reel" id="reel2">
+                                    <div class="reel-item" style="transform: translateZ(180px)">🎰</div>
+                                    <div class="reel-item" style="transform: rotateX(60deg) translateZ(180px)">😊</div>
+                                    <div class="reel-item" style="transform: rotateX(120deg) translateZ(180px)">😍</div>
+                                    <div class="reel-item" style="transform: rotateX(180deg) translateZ(180px)">😉</div>
+                                    <div class="reel-item" style="transform: rotateX(240deg) translateZ(180px)">😏</div>
+                                    <div class="reel-item" style="transform: rotateX(300deg) translateZ(180px)">🥰</div>
+                                </div>
+                            </div>
+                            
+                            <div class="reel-container">
+                                <div class="reel" id="reel3">
+                                    <div class="reel-item" style="transform: translateZ(180px)">🎰</div>
+                                    <div class="reel-item" style="transform: rotateX(60deg) translateZ(180px)">💰</div>
+                                    <div class="reel-item" style="transform: rotateX(120deg) translateZ(180px)">💬</div>
+                                    <div class="reel-item" style="transform: rotateX(180deg) translateZ(180px)">🥂</div>
+                                    <div class="reel-item" style="transform: rotateX(240deg) translateZ(180px)">🎁</div>
+                                    <div class="reel-item" style="transform: rotateX(300deg) translateZ(180px)">🎉</div>
+                                </div>
+                            </div>
+                            
+                            <div class="reel-container">
+                                <div class="reel" id="reel4">
+                                    <div class="reel-item" style="transform: translateZ(180px)">🎰</div>
+                                    ${slotGameState.players.map((player, index) => 
+                                        `<div class="reel-item" style="transform: rotateX(${60 * (index + 1)}deg) translateZ(180px)">#${index + 1}</div>`
+                                    ).join('')}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="reel-labels">
+                            <div class="reel-label">Действие</div>
+                            <div class="reel-label">Интенсивность</div>
+                            <div class="reel-label">Сумма/Действие</div>
+                            <div class="reel-label">Игрок</div>
+                        </div>
+                    </div>
+                    
+                    <div class="slot-controls">
+                        <button class="big-start-btn" id="startBtn" onclick="startSpinning()" ${slotGameState.isSpinning ? 'disabled' : ''}>
+                            ${slotGameState.isSpinning ? '<i class="fas fa-spinner fa-spin"></i>' : 'СТАРТ'}
+                        </button>
+                    </div>
+                    
+                    <div class="slot-display" id="slotDisplay">
+                        <div class="slot-task" id="slotTask">
+                            Нажмите кнопку СТАРТ для начала игры
+                        </div>
+                        <div class="slot-player" id="slotPlayer">
+                            ${currentPlayer.name}
+                        </div>
+                    </div>
+                    
+                    <div class="decision-buttons" id="decisionButtons" style="display: none;">
+                        <button class="decision-btn accept-btn" onclick="acceptTask()">
+                            <i class="fas fa-check-circle"></i> Принять
+                        </button>
+                        <button class="decision-btn reject-btn" onclick="rejectTask()">
+                            <i class="fas fa-times-circle"></i> Отказаться
+                        </button>
+                    </div>
+                    
+                    <div class="penalty-screen" id="penaltyScreen">
+                        <h3 class="penalty-title">ШТРАФ!</h3>
+                        <div class="penalty-amount" id="penaltyAmount">0.50€</div>
+                        <div class="penalty-task" id="penaltyTask">
+                            Вы должны выполнить задание
+                        </div>
+                        <button class="continue-btn" onclick="continueAfterPenalty()">
+                            <i class="fas fa-arrow-right"></i> Продолжить игру
+                        </button>
+                    </div>
+                    
+                    <div class="used-tasks" id="usedTasks">
+                        <div class="used-tasks-title">Использованные задания:</div>
+                        <div class="used-tasks-list" id="usedTasksList"></div>
+                    </div>
+                </div>
+            `;
+            
+            updateUsedTasks();
+        }
+
+        function startSpinning() {
+            if (slotGameState.isSpinning) return;
+            
+            slotGameState.isSpinning = true;
+            const startBtn = document.getElementById('startBtn');
+            startBtn.disabled = true;
+            startBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            
+            // Clear previous result
+            slotGameState.currentResult = null;
+            
+            // Hide decision buttons and penalty screen
+            document.getElementById('decisionButtons').style.display = 'none';
+            document.getElementById('penaltyScreen').style.display = 'none';
+            
+            // Update display
+            document.getElementById('slotTask').textContent = 'Крутим барабаны...';
+            
+            // Play vibration on mobile
+            if ('vibrate' in navigator) {
+                navigator.vibrate(100);
+            }
+            
+            // Spin reels
+            spinReels();
+            
+            // After spinning, show result
+            setTimeout(() => {
+                generateSlotResult();
+            }, 3000);
+        }
+
+        function spinReels() {
+            const reels = ['reel1', 'reel2', 'reel3', 'reel4'];
+            const spins = [30, 35, 40, 45];
+            
+            reels.forEach((reelId, index) => {
+                const reel = document.getElementById(reelId);
+                const spinDuration = spins[index];
+                
+                reel.style.transition = 'transform 3s cubic-bezier(0.1, 0.7, 0.1, 1)';
+                reel.style.transform = `rotateX(${spinDuration * 360}deg)`;
+                
+                // Reset transition after spinning
+                setTimeout(() => {
+                    reel.style.transition = 'none';
+                    const finalRotation = spinDuration * 360 % 360;
+                    reel.style.transform = `rotateX(${finalRotation}deg)`;
+                }, 3000);
+            });
+        }
+
+        function generateSlotResult() {
+            const currentPlayer = slotGameState.players[slotGameState.currentPlayerIndex];
+            
+            // Select random target player (not the current player)
+            let targetPlayerIndex;
+            do {
+                targetPlayerIndex = Math.floor(Math.random() * slotGameState.players.length);
+            } while (targetPlayerIndex === slotGameState.currentPlayerIndex);
+            
+            const targetPlayer = slotGameState.players[targetPlayerIndex];
+            
+            // Get appropriate task based on gender combination
+            const genderCombo = `${currentPlayer.gender}-${targetPlayer.gender}`;
+            const availableTasks = tasks[genderCombo] || tasks['male-female'];
+            
+            // Filter out used tasks
+            const unusedTasks = availableTasks.filter(task => 
+                !slotGameState.usedActions.has(`${task.text} для ${targetPlayer.name}`)
+            );
+            
+            if (unusedTasks.length === 0) {
+                // If all tasks used, reset used actions
+                slotGameState.usedActions.clear();
+                showToast('Все задания использованы! Начинаем заново.', 'info');
+                generateSlotResult();
+                return;
+            }
+            
+            // Select random task
+            const task = unusedTasks[Math.floor(Math.random() * unusedTasks.length)];
+            const intensity = intensities[Math.floor(Math.random() * intensities.length)];
+            const amount = amounts[Math.floor(Math.random() * amounts.length)];
+            
+            // Mark task as used
+            slotGameState.usedActions.add(`${task.text} для ${targetPlayer.name}`);
+            
+            // Store result
+            slotGameState.currentResult = {
+                task,
+                intensity,
+                amount,
+                targetPlayer,
+                targetPlayerIndex
+            };
+            
+            // Update display after 3 seconds
+            setTimeout(() => {
+                updateSlotDisplay();
+            }, 3000);
+            
+            // Reset start button
+            const startBtn = document.getElementById('startBtn');
+            startBtn.disabled = false;
+            startBtn.innerHTML = 'СТАРТ';
+            slotGameState.isSpinning = false;
+        }
+
+        function updateSlotDisplay() {
+            if (!slotGameState.currentResult) return;
+            
+            const { task, intensity, amount, targetPlayer, targetPlayerIndex } = slotGameState.currentResult;
+            const currentPlayer = slotGameState.players[slotGameState.currentPlayerIndex];
+            
+            let taskText = `${currentPlayer.name}, ты должен(а):<br>`;
+            taskText += `<span style="color: #ff3366; font-size: 1.2em;">${intensity.text.toLowerCase()} ${task.text.toLowerCase()}</span><br>`;
+            taskText += `Игроку: <strong>${targetPlayer.name} (#${targetPlayerIndex + 1})</strong>`;
+            
+            if (amount.value > 0) {
+                taskText += `<br>💰 И получить от него ${amount.text}`;
+            } else {
+                taskText += `<br>${amount.emoji} И ${amount.text.toLowerCase()} от него`;
+            }
+            
+            document.getElementById('slotTask').innerHTML = taskText;
+            document.getElementById('slotPlayer').innerHTML = `
+                ${targetPlayer.name}
+                <span class="player-gender ${targetPlayer.gender}" style="margin-left: 0.5rem;">
+                    ${targetPlayer.gender === 'male' ? '♂' : '♀'}
+                </span>
+            `;
+            
+            // Show decision buttons after another 3 seconds
+            setTimeout(() => {
+                document.getElementById('decisionButtons').style.display = 'flex';
+                
+                // Play vibration
+                if ('vibrate' in navigator) {
+                    navigator.vibrate([100, 50, 100]);
+                }
+            }, 3000);
+            
+            updateUsedTasks();
+        }
+
+        function updateUsedTasks() {
+            const usedTasksList = document.getElementById('usedTasksList');
+            if (!usedTasksList) return;
+            
+            usedTasksList.innerHTML = '';
+            Array.from(slotGameState.usedActions).forEach(taskText => {
+                const item = document.createElement('div');
+                item.className = 'used-task-item';
+                item.textContent = taskText;
+                usedTasksList.appendChild(item);
+            });
+        }
+
+        function acceptTask() {
+            showToast('✅ Задание принято!', 'success');
+            
+            // Hide decision buttons
+            document.getElementById('decisionButtons').style.display = 'none';
+            
+            // Play vibration
+            if ('vibrate' in navigator) {
+                navigator.vibrate(200);
+            }
+            
+            // Move to next player after 2 seconds
+            setTimeout(() => {
+                moveToNextPlayer();
+            }, 2000);
+        }
+
+        function rejectTask() {
+            // Hide decision buttons
+            document.getElementById('decisionButtons').style.display = 'none';
+            
+            // Get random penalty
+            const penalty = penalties[Math.floor(Math.random() * penalties.length)];
+            
+            // Show penalty screen
+            document.getElementById('penaltyAmount').textContent = penalty.amount;
+            document.getElementById('penaltyTask').textContent = penalty.task;
+            document.getElementById('penaltyScreen').style.display = 'block';
+            
+            // Play vibration
+            if ('vibrate' in navigator) {
+                navigator.vibrate([200, 100, 200]);
+            }
+        }
+
+        function continueAfterPenalty() {
+            // Hide penalty screen
+            document.getElementById('penaltyScreen').style.display = 'none';
+            
+            // Move to next player
+            moveToNextPlayer();
+        }
+
+        function moveToNextPlayer() {
+            slotGameState.currentPlayerIndex = (slotGameState.currentPlayerIndex + 1) % slotGameState.players.length;
+            showSlotGameInterface();
+        }
+
+        function closeSlotGame() {
+            document.getElementById('slotModal').style.display = 'none';
+        }
+
+        // ===== OTHER GAMES =====
+        function openTruthGame() {
+            if (userProfile.age < 18) {
+                showToast('Игра доступна только для лиц старше 18 лет!', 'error');
+                switchToProfile();
+                return;
+            }
+            
+            document.getElementById('truthModal').style.display = 'flex';
+            document.getElementById('truthGameContent').innerHTML = `
+                <div style="text-align: center;">
+                    <h3 style="margin-bottom: 1.25rem; color: #ff3366;">🤔 Искренность</h3>
+                    <p style="margin-bottom: 1.875rem; color: rgba(255,255,255,0.8);">
+                        Классическая игра "Правда или Действие" с эксклюзивными вопросами для взрослых
+                    </p>
+                    
+                    <div style="margin: 1.875rem 0;">
+                        <button class="play-btn" onclick="getTruthQuestion()" style="margin: 0.625rem; background: linear-gradient(145deg, #3498db, #2980b9);">
+                            <i class="fas fa-comment"></i> Правда
+                        </button>
+                        <button class="play-btn" onclick="getDareTask()" style="margin: 0.625rem; background: linear-gradient(145deg, #e74c3c, #c0392b);">
+                            <i class="fas fa-running"></i> Действие
+                        </button>
+                    </div>
+                    
+                    <div id="truthResult" style="background: rgba(255,255,255,0.05); padding: 1.875rem; border-radius: 0.938rem; margin-top: 1.25rem; min-height: 9.375rem; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+                        <div style="font-size: 1.2rem; color: rgba(255,255,255,0.9);">
+                            Выберите "Правда" или "Действие"
+                        </div>
+                    </div>
+                    
+                    <button class="play-btn" onclick="nextTruthPlayer()" style="margin-top: 1.875rem; background: linear-gradient(145deg, #9b59b6, #8e44ad);">
+                        <i class="fas fa-user-friends"></i> Следующий игрок
+                    </button>
+                </div>
+            `;
+        }
+
+        function openAlcoGame() {
+            if (userProfile.age < 18) {
+                showToast('Игра доступна только для лиц старше 18 лет!', 'error');
+                switchToProfile();
+                return;
+            }
+            
+            document.getElementById('alcoModal').style.display = 'flex';
+            document.getElementById('alcoGameContent').innerHTML = `
+                <div style="text-align: center;">
+                    <h3 style="margin-bottom: 1.25rem; color: #ff3366;">🍸 Алко-колесо</h3>
+                    <p style="margin-bottom: 1.875rem; color: rgba(255,255,255,0.8);">
+                        Вращайте колесо и выполняйте выпавшие задания с напитками
+                    </p>
+                    
+                    <div style="position: relative; width: min(300px, 80vw); height: min(300px, 80vw); margin: 0 auto; border-radius: 50%; background: linear-gradient(145deg, #1a1a1a, #000); border: 0.625rem solid #444; overflow: hidden;">
+                        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 3.75rem; height: 3.75rem; background: #ff3366; border-radius: 50%; z-index: 2;"></div>
+                        <div style="position: absolute; top: -1.25rem; left: 50%; transform: translateX(-50%); width: 2.5rem; height: 2.5rem; background: #ff3366; clip-path: polygon(50% 0%, 0% 100%, 100% 100%);"></div>
+                    </div>
+                    
+                    <button class="play-btn" onclick="spinAlcoWheel()" style="margin: 1.875rem auto; background: linear-gradient(145deg, #e67e22, #d35400);">
+                        <i class="fas fa-redo"></i> Вращать колесо
+                    </button>
+                    
+                    <div id="alcoResult" style="background: rgba(255,255,255,0.05); padding: 1.25rem; border-radius: 0.938rem; margin-top: 1.25rem; min-height: 6.25rem; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+                        <div style="font-size: 1.2rem; color: rgba(255,255,255,0.9);">
+                            Нажмите "Вращать колесо"
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function openRomanceGame() {
+            if (userProfile.age < 18) {
+                showToast('Игра доступна только для лиц старше 18 лет!', 'error');
+                switchToProfile();
+                return;
+            }
+            
+            document.getElementById('romanceModal').style.display = 'flex';
+            document.getElementById('romanceGameContent').innerHTML = `
+                <div style="text-align: center;">
+                    <h3 style="margin-bottom: 1.25rem; color: #ff3366;">💖 Романтический вызов</h3>
+                    <p style="margin-bottom: 1.875rem; color: rgba(255,255,255,0.8);">
+                        Парные задания для усиления связи между игроками
+                    </p>
+                    
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 1.25rem; margin-bottom: 1.875rem;">
+                        <div style="background: rgba(255,255,255,0.05); padding: 1.25rem; border-radius: 0.938rem; border: 0.125rem solid rgba(255,51,102,0.3);">
+                            <h4 style="color: #ff3366; margin-bottom: 0.938rem;">Игрок 1</h4>
+                            <select id="player1Select" class="setup-input" style="width: 100%;"></select>
+                        </div>
+                        
+                        <div style="background: rgba(255,255,255,0.05); padding: 1.25rem; border-radius: 0.938rem; border: 0.125rem solid rgba(108,92,231,0.3);">
+                            <h4 style="color: #6c5ce7; margin-bottom: 0.938rem;">Игрок 2</h4>
+                            <select id="player2Select" class="setup-input" style="width: 100%;"></select>
+                        </div>
+                    </div>
+                    
+                    <button class="play-btn" onclick="getRomanceChallenge()" style="margin-bottom: 1.875rem; background: linear-gradient(145deg, #ff3366, #e62e5c);">
+                        <i class="fas fa-heart"></i> Получить задание для пары
+                    </button>
+                    
+                    <div id="romanceResult" style="background: rgba(255,255,255,0.05); padding: 1.875rem; border-radius: 0.938rem; min-height: 9.375rem; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+                        <div style="font-size: 1.2rem; color: rgba(255,255,255,0.9);">
+                            Выберите двух игроков и нажмите кнопку
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function openCasinoGame() {
+            if (userProfile.age < 18) {
+                showToast('Игра доступна только для лиц старше 18 лет!', 'error');
+                switchToProfile();
+                return;
+            }
+            
+            document.getElementById('casinoModal').style.display = 'flex';
+            document.getElementById('casinoGameContent').innerHTML = `
+                <div style="text-align: center;">
+                    <h3 style="margin-bottom: 1.25rem; color: #ff3366;">🎰 Азартная ночь</h3>
+                    <p style="margin-bottom: 1.875rem; color: rgba(255,255,255,0.8);">
+                        Классические азартные игры с виртуальными ставками
+                    </p>
+                    
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 45%), 1fr)); gap: 0.938rem; margin-bottom: 1.875rem;">
+                        <button class="play-btn" onclick="playBlackjack()" style="background: linear-gradient(145deg, #2c3e50, #34495e);">
+                            <i class="fas fa-club"></i> Блэкджек
+                        </button>
+                        <button class="play-btn" onclick="playRoulette()" style="background: linear-gradient(145deg, #c0392b, #e74c3c);">
+                            <i class="fas fa-dice"></i> Рулетка
+                        </button>
+                        <button class="play-btn" onclick="playPoker()" style="background: linear-gradient(145deg, #27ae60, #2ecc71);">
+                            <i class="fas fa-spade"></i> Покер
+                        </button>
+                        <button class="play-btn" onclick="playSlotsMini()" style="background: linear-gradient(145deg, #8e44ad, #9b59b6);">
+                            <i class="fas fa-coins"></i> Слоты
+                        </button>
+                    </div>
+                    
+                    <div style="background: rgba(255,255,255,0.05); padding: 1.25rem; border-radius: 0.938rem; margin-bottom: 1.25rem;">
+                        <h4 style="color: #fdcb6e; margin-bottom: 0.625rem;">Ваш баланс</h4>
+                        <div style="font-size: 2rem; font-weight: 700; color: #00b894;">${userProfile.balance.toFixed(2)}€</div>
+                    </div>
+                    
+                    <div id="casinoResult" style="background: rgba(255,255,255,0.05); padding: 1.25rem; border-radius: 0.938rem; min-height: 6.25rem; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+                        <div style="font-size: 1.2rem; color: rgba(255,255,255,0.9);">
+                            Выберите игру для начала
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function closeGameModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        // ===== TRUTH OR DARE FUNCTIONS =====
+        const truthQuestions = [
+            "Какая твоя самая большая фантазия?",
+            "О ком из присутствующих у тебя были романтические мысли?",
+            "Какой был твой самый неловкий поцелуй?",
+            "Что самое безумное, что ты делал(а) ради любви?",
+            "У тебя есть тайная симпатия в этой комнате?"
+        ];
+
+        const dareTasks = [
+            "Сделай комплимент каждому игроку противоположного пола",
+            "Станцуй танец живота под музыку, которую выберет группа",
+            "Позвони бывшему/бывшей и скажи, что скучаешь",
+            "Сними один элемент одежды",
+            "Поцелуй игрока слева от тебя в щеку"
+        ];
+
+        function getTruthQuestion() {
+            const question = truthQuestions[Math.floor(Math.random() * truthQuestions.length)];
+            document.getElementById('truthResult').innerHTML = `
+                <div style="font-size: 1.3rem; color: #3498db; margin-bottom: 0.938rem;">🤔 Правда:</div>
+                <div style="font-size: 1.2rem; color: white; margin-bottom: 1.25rem;">${question}</div>
+                <div style="color: rgba(255,255,255,0.6); font-size: 0.9rem;">Игрок: ${userProfile.name}</div>
+            `;
+        }
+
+        function getDareTask() {
+            const task = dareTasks[Math.floor(Math.random() * dareTasks.length)];
+            document.getElementById('truthResult').innerHTML = `
+                <div style="font-size: 1.3rem; color: #e74c3c; margin-bottom: 0.938rem;">🎯 Действие:</div>
+                <div style="font-size: 1.2rem; color: white; margin-bottom: 1.25rem;">${task}</div>
+                <div style="color: rgba(255,255,255,0.6); font-size: 0.9rem;">Игрок: ${userProfile.name}</div>
+            `;
+        }
+
+        function nextTruthPlayer() {
+            showToast('Следующий игрок!', 'info');
+        }
+
+        // ===== ALCO WHEEL FUNCTIONS =====
+        function spinAlcoWheel() {
+            const segments = ["Пиво", "Вино", "Шот", "Коктейль", "Пропуск", "Двойной", "Вода", "Сок"];
+            const resultIndex = Math.floor(Math.random() * segments.length);
+            const result = segments[resultIndex];
+            
+            const tasks = {
+                "Пиво": "Выпей бокал пива",
+                "Вино": "Выпей бокал вина",
+                "Шот": "Выпей шот любого напитка",
+                "Коктейль": "Приготовь и выпей коктейль",
+                "Пропуск": "Пропусти ход, отдыхай!",
+                "Двойной": "Выпей двойную порцию",
+                "Вода": "Выпей стакан воды залпом",
+                "Сок": "Выпей стакан сока"
+            };
+            
+            document.getElementById('alcoResult').innerHTML = `
+                <div style="font-size: 1.3rem; color: #e67e22; margin-bottom: 0.625rem;">🎯 Результат:</div>
+                <div style="font-size: 1.5rem; color: white; margin-bottom: 0.625rem;">${result}</div>
+                <div style="font-size: 1.2rem; color: rgba(255,255,255,0.8);">${tasks[result]}</div>
+                <div style="color: rgba(255,255,255,0.6); margin-top: 0.625rem; font-size: 0.9rem;">Игрок: ${userProfile.name}</div>
+            `;
+        }
+
+        // ===== ROMANCE GAME FUNCTIONS =====
+        const romanceChallenges = [
+            "Потанцуйте медленный танец под романтическую музыку",
+            "Смотрите друг другу в глаза 60 секунд без смеха",
+            "Скажите 3 комплимента друг другу",
+            "Создайте совместное селфи с романтической подписью",
+            "Нарисуйте портреты друг друга"
+        ];
+
+        function getRomanceChallenge() {
+            const player1 = document.getElementById('player1Select').value || "Игрок 1";
+            const player2 = document.getElementById('player2Select').value || "Игрок 2";
+            
+            const challenge = romanceChallenges[Math.floor(Math.random() * romanceChallenges.length)];
+            
+            document.getElementById('romanceResult').innerHTML = `
+                <div style="font-size: 1.3rem; color: #ff3366; margin-bottom: 0.938rem;">💖 Задание для пары:</div>
+                <div style="font-size: 1.2rem; color: white; margin-bottom: 0.938rem; text-align: center;">${challenge}</div>
+                <div style="display: flex; justify-content: center; gap: 1.25rem; margin-top: 1.25rem;">
+                    <div style="background: rgba(255,51,102,0.2); padding: 0.625rem 1.25rem; border-radius: 1.25rem; border: 0.125rem solid rgba(255,51,102,0.3);">
+                        ${player1}
+                    </div>
+                    <div style="font-size: 1.5rem; color: #ff3366;">❤️</div>
+                    <div style="background: rgba(108,92,231,0.2); padding: 0.625rem 1.25rem; border-radius: 1.25rem; border: 0.125rem solid rgba(108,92,231,0.3);">
+                        ${player2}
+                    </div>
+                </div>
+            `;
+        }
+
+        // ===== CASINO GAME FUNCTIONS =====
+        function playBlackjack() {
+            document.getElementById('casinoResult').innerHTML = `
+                <div style="font-size: 1.3rem; color: #2c3e50; margin-bottom: 0.938rem;">♠️ Блэкджек</div>
+                <div style="font-size: 1.2rem; color: white; margin-bottom: 1.25rem;">
+                    Ваши карты: 10♠ 6♣<br>
+                    Карты дилера: ? ♥<br>
+                    Сумма: 16
+                </div>
+                <div style="display: flex; gap: 0.625rem; justify-content: center;">
+                    <button class="play-btn" style="padding: 0.625rem 1.25rem; font-size: 0.9rem;">Еще</button>
+                    <button class="play-btn" style="padding: 0.625rem 1.25rem; font-size: 0.9rem; background: linear-gradient(145deg, #e74c3c, #c0392b);">Хватит</button>
+                </div>
+            `;
+        }
+
+        function playRoulette() {
+            document.getElementById('casinoResult').innerHTML = `
+                <div style="font-size: 1.3rem; color: #c0392b; margin-bottom: 0.938rem;">🎲 Рулетка</div>
+                <div style="font-size: 1.2rem; color: white; margin-bottom: 1.25rem;">
+                    Выигрышный номер: <span style="color: #fdcb6e; font-weight: 700;">17</span><br>
+                    Цвет: <span style="color: #e74c3c; font-weight: 700;">Красный</span>
+                </div>
+                <div style="color: #2ecc71; font-size: 1.1rem;">Вы выиграли 5€!</div>
+            `;
+        }
+
+        function playPoker() {
+            document.getElementById('casinoResult').innerHTML = `
+                <div style="font-size: 1.3rem; color: #27ae60; margin-bottom: 0.938rem;">♣️ Покер</div>
+                <div style="font-size: 1.2rem; color: white; margin-bottom: 1.25rem;">
+                    Ваша рука: A♠ K♠<br>
+                    Общие карты: Q♠ J♠ 10♠<br>
+                    Комбинация: Флеш-рояль!
+                </div>
+                <div style="color: #fdcb6e; font-size: 1.1rem;">Поздравляем с выигрышем!</div>
+            `;
+        }
+
+        function playSlotsMini() {
+            document.getElementById('casinoResult').innerHTML = `
+                <div style="font-size: 1.3rem; color: #8e44ad; margin-bottom: 0.938rem;">🎰 Слоты</div>
+                <div style="font-size: 2rem; letter-spacing: 0.625rem; margin-bottom: 1.25rem;">
+                    🍒 🍋 🍊
+                </div>
+                <div style="color: #e74c3c; font-size: 1.1rem;">Попробуйте еще раз!</div>
+            `;
+        }
+
+        // ===== CLOSE MODALS ON CLICK OUTSIDE =====
+        window.addEventListener('click', function(event) {
+            const modals = ['slotModal', 'truthModal', 'alcoModal', 'romanceModal', 'casinoModal'];
+            modals.forEach(modalId => {
+                const modal = document.getElementById(modalId);
+                if (event.target === modal) {
+                    modal.style.display = 'none';
+                }
+            });
+        });
+
+        // ===== PREVENT IOS ZOOM ON INPUT FOCUS =====
+        document.addEventListener('touchstart', function(event) {
+            if (event.touches.length > 1) {
+                event.preventDefault();
+            }
+        }, { passive: false });
+
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', function(event) {
+            const now = (new Date()).getTime();
+            if (now - lastTouchEnd <= 300) {
+                event.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, false);
+    </script>
+</body>
+</html>
